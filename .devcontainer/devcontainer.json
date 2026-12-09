@@ -1,9 +1,6 @@
 {
     "name": "BMSTU SciRes_5th_term",
-    "build": {
-        "dockerfile": "Dockerfile",
-        "context": ".."
-    },
+    "image": "texlive/texlive:latest",
     "customizations": {
         "vscode": {
             "settings": {},
