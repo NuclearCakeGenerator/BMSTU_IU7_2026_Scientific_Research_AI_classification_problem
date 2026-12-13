@@ -118,5 +118,6 @@
                 "%DOC%.tex"
             ]
         }
-    ]
+    ],
+    "editor.rulers": [88]
 }
