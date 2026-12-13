@@ -1,6 +1,10 @@
 \documentclass{bmstu}
 \usepackage{pdfpages}
 
+\DeclareFieldFormat{urldate}{%
+    \foreignlanguage{russian}{(дата обращения\addcolon\addspace
+        \thefield{urlday}\adddot\thefield{urlmonth}\adddot\thefield{urlyear})}}
+
 \bibliography{biblio}
 
 \begin{document}
@@ -39,7 +43,7 @@
 \include{07-research}
 \include{08-conclusion}
 
-\makebibliography
+\printbibliography[heading=bibintoc,title=СПИСОК ИСПОЛЬЗОВАННЫХ ИСТОЧНИКОВ]
 
 \include{09-appendix}
 
