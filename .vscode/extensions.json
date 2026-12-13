@@ -1,6 +1,7 @@
 {
     "recommendations": [
         "mathematic.vscode-pdf",
-        "ms-vscode-remote.remote-containers"
+        "ms-vscode-remote.remote-containers",
+        "james-yu.latex-workshop"
     ]
 }
