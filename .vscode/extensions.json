@@ -2,6 +2,8 @@
     "recommendations": [
         "mathematic.vscode-pdf",
         "ms-vscode-remote.remote-containers",
-        "james-yu.latex-workshop"
+        "james-yu.latex-workshop",
+        "ms-python.python",
+        "ms-toolsai.jupyter"
     ]
 }
