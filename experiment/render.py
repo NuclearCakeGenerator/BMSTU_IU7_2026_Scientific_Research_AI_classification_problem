@@ -77,19 +77,16 @@ def time_figure(results):
         r"      xmin=-0.45,xmax=4.45,ymode=log,grid=major,",
         r"      xtick={0,1,2,3,4},xticklabels={К0,К1,К2,К3,К4},",
         r"      xlabel={Конфигурация},ylabel={Суммарное время, с}]",
-        r"      \addplot[teal!80!black,only marks,mark=*,thick,",
-        r"        error bars/.cd,y dir=both,y explicit] coordinates {",
+        r"      \addplot[teal!80!black,only marks,mark=*] coordinates {",
     ]
     for i, row in enumerate(results):
         median = row["medians"]["total"]
-        upper = row["time_q3"] - median
-        lower = median - row["time_q1"]
-        lines.append(f"        ({i},{median:.8g}) += (0,{upper:.8g}) -= (0,{lower:.8g})")
+        lines.append(f"        ({i},{median:.8g})")
     lines.extend([
         "      };",
         r"    \end{axis}",
         r"  \end{tikzpicture}",
-        r"  \caption{Медианы суммарного времени и межквартильные интервалы}",
+        r"  \caption{Медианы суммарного времени подготовки и обучения}",
         r"  \label{fig:experiment-time}",
         r"\end{figure}",
     ])
@@ -175,7 +172,6 @@ def render_results(report):
         + "выбранную рабочую точку и всю кривую отдельно.",
         r"В таблице~\ref{tab:experiment-time} показаны медианы времени подготовки и обучения. "
         + "Суммарное время вычислено в каждом повторе, затем взята его медиана. "
-        + "Интервал от первого до третьего квартиля характеризует разброс пяти замеров. "
         + f"Наименьшая медиана суммарного времени получена у {fastest['code']} "
         + f"и составила {math(fastest['medians']['total'], 4)}~с. "
         + r"На рисунке~\ref{fig:experiment-time} ось времени логарифмическая. "
@@ -185,11 +181,10 @@ def render_results(report):
         + f"{undersampling['training_negative'] + undersampling['training_positive']} объектов, "
         + f"а SMOTE --- {smote['training_negative'] + smote['training_positive']}.",
         table(
-            "Время подготовки и обучения, с", "tab:experiment-time", "lrrrr",
-            ["Метод", "Подготовка", "Обучение", "Сумма", r"$[Q_1;\,Q_3]$ суммы"],
+            "Время подготовки и обучения, с", "tab:experiment-time", "lrrr",
+            ["Метод", "Подготовка", "Обучение", "Сумма"],
             [
-                [row["code"], *(math(row["medians"][key], 4) for key in ("preparation", "fit", "total")),
-                 "$[" + decimal(row["time_q1"], 4) + r";\," + decimal(row["time_q3"], 4) + "]$"]
+                [row["code"]] + [math(row["medians"][key], 4) for key in ("preparation", "fit", "total")]
                 for row in results
             ],
         ),
@@ -203,7 +198,7 @@ def render_results(report):
         + "обучающей и валидационной выборках. "
         + f"Наибольшая разность получена у {widest_gap['code']} и составила "
         + math(widest_gap["ap_gap"]) + ". На разность влияют как обобщающая способность, "
-        + "так и состав выборок. Для оценки устойчивости разрыва потребовались бы другие разбиения.",
+        + "так и состав выборок.",
         table(
             "Сопоставление AP на обучении и валидации", "tab:experiment-gap", "lrrr",
             ["Метод", r"$\mathrm{AP}_{\text{обуч}}$", r"$\mathrm{AP}_{\text{вал}}$", "Разность"],

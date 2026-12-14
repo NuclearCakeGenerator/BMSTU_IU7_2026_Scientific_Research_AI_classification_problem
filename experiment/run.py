@@ -5,7 +5,6 @@ import hashlib
 import json
 import os
 import platform
-import subprocess
 import tempfile
 import warnings
 from dataclasses import dataclass
@@ -173,7 +172,6 @@ def evaluate_model(code, partitions):
         sampled_positive = int(np.count_nonzero(train.y[sampled_indices]))
         train_counts = (len(sampled_indices) - sampled_positive, sampled_positive)
 
-    totals = [timing["total"] for timing in timings]
     return {
         "code": code,
         "training_negative": train_counts[0],
@@ -190,8 +188,6 @@ def evaluate_model(code, partitions):
         "ap_gap": ap_train - ap_validation,
         "timings": timings,
         "medians": {key: float(np.median([row[key] for row in timings])) for key in timings[0]},
-        "time_q1": float(np.quantile(totals, 0.25)),
-        "time_q3": float(np.quantile(totals, 0.75)),
         "pr_curve": [[float(recall[i]), float(precision[i])] for i in vertices],
     }
 
@@ -244,22 +240,9 @@ def publish(report):
             path.unlink(missing_ok=True)
 
 
-def build_pdf():
-    document = ROOT / "document"
-    env = os.environ.copy()
-    separator = ";" if os.name == "nt" else ":"
-    env["TEXINPUTS"] = f"{(document / 'bmstu').as_posix()}//{separator}{env.get('TEXINPUTS', '')}"
-    subprocess.run(
-        ["latexmk", "-pdf", "-halt-on-error", "-interaction=nonstopmode",
-         "-file-line-error", "-outdir=build", "research.tex"],
-        cwd=document, env=env, check=True,
-    )
-
-
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data", type=Path, default=ROOT / "data" / "creditcard.csv")
-    parser.add_argument("--build-report", action="store_true", help="Also rebuild the LaTeX PDF.")
     args = parser.parse_args()
     if not args.data.is_file():
         parser.error(f"Dataset missing: {args.data}. See README.md for the download link.")
@@ -281,8 +264,6 @@ def main():
         "results": results,
     })
     print("Updated document/generated/results.tex and results.json", flush=True)
-    if args.build_report:
-        build_pdf()
 
 
 if __name__ == "__main__":
