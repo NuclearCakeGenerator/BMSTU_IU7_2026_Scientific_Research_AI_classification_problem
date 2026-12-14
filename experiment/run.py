@@ -14,8 +14,10 @@ from time import perf_counter
 
 import numpy as np
 import pandas as pd
+import torch
+from ctgan import CTGAN, TVAE
 from imblearn.ensemble import BalancedRandomForestClassifier
-from imblearn.over_sampling import SMOTE
+from imblearn.over_sampling import ADASYN, RandomOverSampler, SMOTE
 from imblearn.under_sampling import RandomUnderSampler
 from sklearn.exceptions import ConvergenceWarning
 from sklearn.linear_model import LogisticRegression
@@ -23,7 +25,9 @@ from sklearn.metrics import (
     auc,
     average_precision_score,
     confusion_matrix,
+    matthews_corrcoef,
     precision_recall_curve,
+    roc_auc_score,
 )
 from sklearn.model_selection import StratifiedGroupKFold
 from sklearn.preprocessing import StandardScaler
@@ -36,7 +40,8 @@ ROOT = Path(__file__).resolve().parents[1]
 SEED = 42
 TIMING_REPEATS = 5
 FEATURES = [f"V{i}" for i in range(1, 29)] + ["Amount"]
-MODELS = ("К0", "К1", "К2", "К3", "К4")
+MODELS = ("К0", "К1", "К2", "К3", "К4", "К5", "К6", "К7", "К8")
+MODEL_SEEDS = (SEED, 43, 44)
 
 
 @dataclass
@@ -89,7 +94,7 @@ def load_partitions(path):
     return partitions, counts
 
 
-def fit_model(code, train):
+def fit_model(code, train, seed=SEED):
     scaler = None
     x, y = train.x, train.y
     preparation_seconds = 0.0
@@ -102,23 +107,38 @@ def fit_model(code, train):
             replacement=True,
             bootstrap=False,
             n_jobs=1,
-            random_state=SEED,
+            random_state=seed,
         )
     else:
         start = perf_counter()
         scaler = StandardScaler()
         x = scaler.fit_transform(x)
         if code == "К1":
-            x, y = RandomUnderSampler(sampling_strategy=0.10, random_state=SEED).fit_resample(x, y)
+            x, y = RandomUnderSampler(sampling_strategy=0.10, random_state=seed).fit_resample(x, y)
         elif code == "К2":
-            x, y = SMOTE(sampling_strategy=0.10, k_neighbors=5, random_state=SEED).fit_resample(x, y)
+            x, y = SMOTE(sampling_strategy=0.10, k_neighbors=5, random_state=seed).fit_resample(x, y)
+        elif code == "К5":
+            x, y = ADASYN(sampling_strategy=0.10, n_neighbors=5, random_state=seed).fit_resample(x, y)
+        elif code == "К6":
+            x, y = RandomOverSampler(sampling_strategy=0.10, random_state=seed).fit_resample(x, y)
+        elif code in ("К7", "К8"):
+            synthesizer_class = CTGAN if code == "К7" else TVAE
+            synthesizer = synthesizer_class(epochs=100, batch_size=100, enable_gpu=False)
+            synthesizer.set_random_state(seed)
+            minority = train.x[y == 1]
+            synthesizer.fit(minority)
+            sample_count = int(np.count_nonzero(y == 0) * 0.10) - len(minority)
+            synthetic = synthesizer.sample(sample_count)
+            synthetic[:, -1] = np.maximum(synthetic[:, -1], 0)  # Amount
+            x = np.concatenate((x, scaler.transform(synthetic)))
+            y = np.concatenate((y, np.ones(sample_count, dtype=y.dtype)))
         preparation_seconds = perf_counter() - start
         model = LogisticRegression(
             solver="lbfgs",
             C=1,
             max_iter=1000,
             class_weight="balanced" if code == "К3" else None,
-            random_state=SEED,
+            random_state=seed,
         )
 
     start = perf_counter()
@@ -151,6 +171,23 @@ def evaluate_model(code, partitions):
         model, scaler, train_counts, timing = fit_model(code, train)
         timings.append(timing)
 
+    result = score_model(code, partitions, model, scaler, train_counts)
+    result["timings"] = timings
+    result["medians"] = {
+        key: float(np.median([row[key] for row in timings])) for key in timings[0]
+    }
+    print(f"{code} - sensitivity to seeds {MODEL_SEEDS[1:]}", flush=True)
+    metrics = ("precision", "recall", "f1", "pr_auc", "ap", "fpr", "mcc", "roc_auc")
+    result["seed_checks"] = {str(SEED): {metric: result[metric] for metric in metrics}}
+    for seed in MODEL_SEEDS[1:]:
+        other_model, other_scaler, other_counts, _ = fit_model(code, train, seed)
+        other = score_model(code, partitions, other_model, other_scaler, other_counts)
+        result["seed_checks"][str(seed)] = {metric: other[metric] for metric in metrics}
+    return result
+
+
+def score_model(code, partitions, model, scaler, train_counts):
+    train = partitions["train"]
     scores = {}
     for name, partition in partitions.items():
         features = partition.x if scaler is None else scaler.transform(partition.x)
@@ -182,12 +219,13 @@ def evaluate_model(code, partitions):
         "f1": 2 * tp / (2 * tp + fp + fn),
         "pr_auc": float(auc(recall, precision)),
         "ap": float(average_precision_score(labels, scores["test"])),
+        "fpr": fp / (fp + tn),
+        "mcc": float(matthews_corrcoef(labels, predictions)),
+        "roc_auc": float(roc_auc_score(labels, scores["test"])),
         "tp": tp, "fp": fp, "fn": fn, "tn": tn,
         "ap_train": ap_train,
         "ap_validation": ap_validation,
         "ap_gap": ap_train - ap_validation,
-        "timings": timings,
-        "medians": {key: float(np.median([row[key] for row in timings])) for key in timings[0]},
         "pr_curve": [[float(recall[i]), float(precision[i])] for i in vertices],
     }
 
@@ -208,7 +246,8 @@ def environment_info():
         "python": platform.python_version(),
         "libraries": {
             library: version(library)
-            for library in ("numpy", "scipy", "pandas", "scikit-learn", "imbalanced-learn", "threadpoolctl")
+            for library in ("numpy", "scipy", "pandas", "scikit-learn", "imbalanced-learn",
+                            "threadpoolctl", "ctgan", "torch")
         },
         "threadpools": [
             {key: pool[key] for key in ("internal_api", "version", "num_threads")}
@@ -251,6 +290,7 @@ def main():
         checksum = hashlib.file_digest(data_file, "sha256").hexdigest()
     partitions, counts = load_partitions(args.data)
     os.environ["LOKY_MAX_CPU_COUNT"] = "1"
+    torch.set_num_threads(1)
     with threadpool_limits(limits=1), warnings.catch_warnings():
         warnings.filterwarnings("error", category=ConvergenceWarning)
         environment = environment_info()

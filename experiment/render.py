@@ -40,6 +40,8 @@ def pr_figure(results, prevalence):
     styles = [
         "blue!75!black,solid", "red!80!black,densely dashed",
         "teal!80!black,dashdotted", "violet,dotted", "orange!75!black,solid",
+        "brown,densely dotted",
+        "cyan!60!black,dashed", "magenta!75!black,solid", "black,dashdotted",
     ]
     lines = [
         r"\begin{figure}[htbp]",
@@ -74,8 +76,9 @@ def time_figure(results):
         r"  \centering",
         r"  \begin{tikzpicture}",
         r"    \begin{axis}[width=0.78\textwidth,height=5.8cm,",
-        r"      xmin=-0.45,xmax=4.45,ymode=log,grid=major,",
-        r"      xtick={0,1,2,3,4},xticklabels={К0,К1,К2,К3,К4},",
+        rf"      xmin=-0.45,xmax={len(results) - 0.55:.2f},ymode=log,grid=major,",
+        "      xtick={" + ",".join(map(str, range(len(results)))) + "},"
+        + "xticklabels={" + ",".join(row["code"] for row in results) + "},",
         r"      xlabel={Конфигурация},ylabel={Суммарное время, с}]",
         r"      \addplot[teal!80!black,only marks,mark=*] coordinates {",
     ]
@@ -109,6 +112,8 @@ def render_results(report):
     fastest = min(results, key=lambda row: row["medians"]["total"])
     widest_gap = max(results, key=lambda row: row["ap_gap"])
     undersampling, smote = results[1:3]
+    adasyn = results[5]
+    ros, ctgan, tvae = results[6:]
     checksum = report["dataset_sha256"]
 
     split_rows = []
@@ -149,6 +154,14 @@ def render_results(report):
             ],
         ),
         pr_figure(results, prevalence),
+        r"Дополнительные показатели приведены в таблице~\ref{tab:experiment-extra}. "
+        + "FPR и MCC рассчитаны при том же пороге, ROC-AUC --- по оценкам модели.",
+        table(
+            "Дополнительные показатели на тестовой выборке", "tab:experiment-extra", "lrrr",
+            ["Метод", r"FPR, \%", "MCC", "ROC-AUC"],
+            [[row["code"], math(100 * row["fpr"], 4), math(row["mcc"]), math(row["roc_auc"])]
+             for row in results],
+        ),
         r"В таблице~\ref{tab:experiment-errors} приведены все элементы матриц ошибок. "
         + f"Базовый вариант К0 обнаружил {baseline['tp']} из {test['positive']} "
         + f"мошеннических операций при {baseline['fp']} ложных срабатываниях. "
@@ -170,6 +183,18 @@ def render_results(report):
         + f"Для базовой модели эти значения составили {math(baseline['f1'])} "
         + f"и {math(baseline['ap'])} соответственно. Это позволяет оценивать "
         + "выбранную рабочую точку и всю кривую отдельно.",
+        f"При той же целевой пропорции ADASYN дал точность {math(adasyn['precision'])}, "
+        + f"полноту {math(adasyn['recall'])} и $F_1={decimal(adasyn['f1'])}$. "
+        + f"Для SMOTE соответствующие значения составили {math(smote['precision'])}, "
+        + f"{math(smote['recall'])} и {math(smote['f1'])}. "
+        + f"Число ложных срабатываний составило {adasyn['fp']} у ADASYN "
+        + f"и {smote['fp']} у SMOTE.",
+        f"При одинаковом целевом соотношении классов F1 для ROS, CTGAN и TVAE "
+        + f"составил соответственно {math(ros['f1'])}, {math(ctgan['f1'])} "
+        + f"и {math(tvae['f1'])}. Их медианы времени подготовки составили "
+        + f"{math(ros['medians']['preparation'], 4)}, "
+        + f"{math(ctgan['medians']['preparation'], 4)} и "
+        + f"{math(tvae['medians']['preparation'], 4)}~с.",
         r"В таблице~\ref{tab:experiment-time} показаны медианы времени подготовки и обучения. "
         + "Суммарное время вычислено в каждом повторе, затем взята его медиана. "
         + f"Наименьшая медиана суммарного времени получена у {fastest['code']} "
@@ -198,12 +223,15 @@ def render_results(report):
         + "обучающей и валидационной выборках. "
         + f"Наибольшая разность получена у {widest_gap['code']} и составила "
         + math(widest_gap["ap_gap"]) + ". На разность влияют как обобщающая способность, "
-        + "так и состав выборок.",
+        + "так и состав выборок. Для проверки чувствительности к случайной "
+        + "инициализации приведены также значения $F_1$ при двух дополнительных "
+        + "начальных состояниях. Разбиение сохранялось, порог заново выбирался на валидации.",
         table(
-            "Сопоставление AP на обучении и валидации", "tab:experiment-gap", "lrrr",
-            ["Метод", r"$\mathrm{AP}_{\text{обуч}}$", r"$\mathrm{AP}_{\text{вал}}$", "Разность"],
+            "Разрыв AP и чувствительность к инициализации", "tab:experiment-gap", "lrrrrr",
+            ["Метод", r"$\mathrm{AP}_{\text{обуч}}$", r"$\mathrm{AP}_{\text{вал}}$", "Разность",
+             r"$F_1$ (43)", r"$F_1$ (44)"],
             [[row["code"]] + [math(row[key]) for key in ("ap_train", "ap_validation", "ap_gap")]
-             for row in results],
+             + [math(row["seed_checks"][seed]["f1"]) for seed in ("43", "44")] for row in results],
         ),
         r"\newcommand{\ExperimentConclusion}{%"
         + "\n"

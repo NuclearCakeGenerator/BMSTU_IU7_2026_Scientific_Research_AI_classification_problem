@@ -5,3 +5,7 @@ scikit-learn==1.7.2
 imbalanced-learn==0.14.0
 joblib==1.5.2
 threadpoolctl==3.6.0
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.8.0+cpu
+ctgan==0.13.0
+rdt==2.1.0
