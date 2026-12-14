@@ -6,12 +6,12 @@
 
 1. Открой корневую папку проекта в VS Code и открой терминал PowerShell. Для нового окружения используй Windows CPython 3.12 x64. В исходном запуске использован Python 3.12.12. Для сборки PDF нужны TeX Live с `latexmk`, `pdflatex` и `biber` в `PATH` и файл `document/technical_specification.pdf`. В этой рабочей папке данные, окружение и TeX уже подготовлены.
 2. Скачай [Credit Card Fraud Detection](https://www.kaggle.com/datasets/mlg-ulb/creditcardfraud) и распакуй `creditcard.csv` в `data/creditcard.csv`. Сверить файл можно командой `Get-FileHash .\data\creditcard.csv -Algorithm SHA256`. SHA-256 опубликован в приложении к отчёту и в `document/generated/results.json`.
-3. Если окружение нужно создать заново, выполни первые две команды. Для повторного расчёта и обновления PDF используй последнюю команду.
+3. Если окружение нужно создать заново, выполни первые две команды. Для повторного расчёта используй последнюю команду.
 
 ~~~powershell
 py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe .\experiment\run.py --build-report
+.\.venv\Scripts\python.exe .\experiment\run.py
 ~~~
 
 Если команда `py` недоступна, для создания среды укажи полный путь к установленному Windows CPython 3.12. В VS Code команда **Python: Select Interpreter** позволяет проверить путь до запуска. Если данные лежат в другом месте, передай `--data "C:\путь\creditcard.csv"`.
@@ -22,7 +22,7 @@ py -3.12 -m venv .venv
 
 1. Установи расширения Microsoft **Python** (`ms-python.python`) и **Jupyter** (`ms-toolsai.jupyter`). Они указаны в рекомендациях этого проекта. [Руководство VS Code по Jupyter](https://code.visualstudio.com/docs/datascience/jupyter-notebooks)
 2. Установи зависимости блокнота в то же окружение командой `.\.venv\Scripts\python.exe -m pip install -r requirements-notebook.txt`. В подготовленной рабочей папке они уже установлены.
-3. Открой `research.ipynb`. В правом верхнем углу выбери **Select Kernel → Python Environments → .venv**. Нужен интерпретатор `.venv\Scripts\python.exe`. Нажми **Run All** на панели блокнота. Первая ячейка запускает расчёт и сборку PDF, следующие показывают результаты. [Выбор ядра в VS Code](https://code.visualstudio.com/docs/datascience/jupyter-kernel-management)
+3. Открой `research.ipynb`. В правом верхнем углу выбери **Select Kernel → Python Environments → .venv**. Нужен интерпретатор `.venv\Scripts\python.exe`. Нажми **Run All** на панели блокнота. Первая ячейка запускает расчёт, следующие показывают результаты. [Выбор ядра в VS Code](https://code.visualstudio.com/docs/datascience/jupyter-kernel-management)
 
 Для браузера запусти `.\.venv\Scripts\jupyter-lab.exe` из корня проекта и открой тот же блокнот. Можно выставить `RECALCULATE = False` в первой ячейке, чтобы просмотреть сохранённый запуск.
 
@@ -30,6 +30,6 @@ py -3.12 -m venv .venv
 
 - `document/generated/results.tex` содержит таблицы, координаты векторных графиков и числовые выводы. Исследовательский раздел подключает этот файл через `\input`.
 - `document/generated/results.json` содержит метрики без округления, пороги, матрицы ошибок, пять замеров на конфигурацию, версии библиотек и SHA-256 файла данных и индексов выборок.
-- `document/build/research.pdf` обновляется при запуске с `--build-report`. Без этого параметра сценарий обновляет входные данные LaTeX. Текущую версию отчёта можно собирать обычным LaTeX Workshop по сохранённым результатам.
+- PDF собирается отдельным шагом. После расчёта открой `document/research.tex` и запусти **LaTeX Workshop: Build LaTeX project**.
 
 При проверке повторного запуска сравни контрольные суммы исходного файла и индексов трёх выборок. Метрики и количества ошибок при том же окружении должны воспроизводиться. Секунды зависят от фоновой нагрузки и процессора. Для сравнения времени используй значения из одного запуска.
