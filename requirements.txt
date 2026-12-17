@@ -9,3 +9,4 @@ threadpoolctl==3.6.0
 torch==2.8.0+cpu
 ctgan==0.13.0
 rdt==2.1.0
+matplotlib==3.10.7
