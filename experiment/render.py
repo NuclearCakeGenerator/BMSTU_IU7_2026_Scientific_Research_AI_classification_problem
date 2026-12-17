@@ -21,7 +21,7 @@ def table(title, label, columns, headings, rows):
         return " & ".join(map(str, cells)) + r" \\"
 
     return "\n".join([
-        r"\begin{table}[htbp]",
+        r"\begin{table}[H]",
         rf"  \caption{{{title}}}",
         rf"  \label{{{label}}}",
         r"  \centering",
@@ -44,7 +44,7 @@ def pr_figure(results, prevalence):
         "cyan!60!black,dashed", "magenta!75!black,solid", "black,dashdotted",
     ]
     lines = [
-        r"\begin{figure}[htbp]",
+        r"\begin{figure}[H]",
         r"  \centering",
         r"  \begin{tikzpicture}",
         r"    \begin{axis}[width=0.94\textwidth,height=7.6cm,",
@@ -72,7 +72,7 @@ def pr_figure(results, prevalence):
 
 def time_figure(results):
     lines = [
-        r"\begin{figure}[htbp]",
+        r"\begin{figure}[H]",
         r"  \centering",
         r"  \begin{tikzpicture}",
         r"    \begin{axis}[width=0.78\textwidth,height=5.8cm,",
