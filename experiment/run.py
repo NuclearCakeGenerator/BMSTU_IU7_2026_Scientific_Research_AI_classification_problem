@@ -33,7 +33,7 @@ from sklearn.model_selection import StratifiedGroupKFold
 from sklearn.preprocessing import StandardScaler
 from threadpoolctl import threadpool_info, threadpool_limits
 
-from render import render_results
+from render import export_results
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -256,19 +256,19 @@ def environment_info():
     }
 
 
-def publish(report):
+def publish(report, *, save_report=True):
     generated = ROOT / "document" / "generated"
     generated.mkdir(exist_ok=True)
-    outputs = {
-        "results.json": json.dumps(report, ensure_ascii=False, indent=2, allow_nan=False) + "\n",
-        "results.tex": render_results(report),
-    }
+    outputs = export_results(report)
+    if save_report:
+        serialized = json.dumps(report, ensure_ascii=False, indent=2, allow_nan=False)
+        outputs["results.json"] = (serialized + "\n").encode("utf-8")
     staged = {}
     try:
         # Stage in the destination directory so Windows files inherit its permissions.
         for name, content in outputs.items():
             with tempfile.NamedTemporaryFile(
-                mode="w", encoding="utf-8", dir=generated, delete=False,
+                mode="wb", dir=generated, delete=False,
             ) as temporary:
                 staged[name] = Path(temporary.name)
                 temporary.write(content)
@@ -282,7 +282,15 @@ def publish(report):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data", type=Path, default=ROOT / "data" / "creditcard.csv")
+    parser.add_argument("--export-only", action="store_true", help="Export the saved results without training.")
     args = parser.parse_args()
+    if args.export_only:
+        saved = ROOT / "document" / "generated" / "results.json"
+        if not saved.is_file():
+            parser.error(f"Saved experiment results are missing: {saved}")
+        publish(json.loads(saved.read_text(encoding="utf-8")), save_report=False)
+        print("Updated CSV tables and vector figures in document/generated", flush=True)
+        return
     if not args.data.is_file():
         parser.error(f"Dataset missing: {args.data}. See README.md for the download link.")
 
@@ -303,7 +311,7 @@ def main():
         "partitions": counts,
         "results": results,
     })
-    print("Updated document/generated/results.tex and results.json", flush=True)
+    print("Updated results.json, CSV tables and vector figures in document/generated", flush=True)
 
 
 if __name__ == "__main__":
