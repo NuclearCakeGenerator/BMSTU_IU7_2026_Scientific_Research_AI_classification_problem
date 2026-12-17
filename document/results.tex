@@ -1,0 +1,166 @@
+% Report layout. Experiment data are read from generated/.
+\newcommand{\ExperimentValue}[1]{\csname experiment:#1\endcsname}
+\newcommand{\ExperimentNumber}[2][3]{%
+  \num[round-mode=places,round-precision=#1,output-decimal-marker={,},group-digits=none]{#2}}
+\newcommand{\ExperimentTable}[5]{%
+  \begin{table}[H]
+    \caption{#2}
+    \label{#3}
+    \centering
+    \csvreader[
+      after head={\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}#4@{}}
+          \toprule #5\\\midrule},
+      late after line=\\,
+      late after last line={\\\bottomrule\end{tabular*}}
+    ]{generated/#1.csv}{}{%
+      \csname experiment-row:#1\endcsname}
+  \end{table}}
+
+\expandafter\def\csname experiment-row:split\endcsname{%
+  \csvcoli & \csvcolii & \csvcoliii & \csvcoliv & \ExperimentNumber{\csvcolv}}
+\expandafter\def\csname experiment-row:quality\endcsname{%
+  \csvcoli & \ExperimentNumber[9]{\csvcolii} & \ExperimentNumber{\csvcoliii}
+  & \ExperimentNumber{\csvcoliv} & \ExperimentNumber{\csvcolv}
+  & \ExperimentNumber{\csvcolvi} & \ExperimentNumber{\csvcolvii}}
+\expandafter\def\csname experiment-row:extra\endcsname{%
+  \csvcoli & \ExperimentNumber[4]{\csvcolii} & \ExperimentNumber{\csvcoliii}
+  & \ExperimentNumber{\csvcoliv}}
+\expandafter\def\csname experiment-row:errors\endcsname{%
+  \csvcoli & \csvcolii & \csvcoliii & \csvcoliv & \csvcolv}
+\expandafter\def\csname experiment-row:timing\endcsname{%
+  \csvcoli & \ExperimentNumber[4]{\csvcolii} & \ExperimentNumber[4]{\csvcoliii}
+  & \ExperimentNumber[4]{\csvcoliv}}
+\expandafter\def\csname experiment-row:training\endcsname{%
+  \csvcoli & \csvcolii & \csvcoliii}
+\expandafter\def\csname experiment-row:stability\endcsname{%
+  \csvcoli & \ExperimentNumber{\csvcolii} & \ExperimentNumber{\csvcoliii}
+  & \ExperimentNumber{\csvcoliv} & \ExperimentNumber{\csvcolv} & \ExperimentNumber{\csvcolvi}}
+
+\csvreader[separator=semicolon,respect all]{generated/summary.csv}{}{%
+  \global\expandafter\let\csname experiment:\csvcoli\endcsname\csvcolii}
+
+\section{Условия и результаты исследования}
+
+Запуск выполнен на процессоре \ExperimentValue{cpu} в среде \ExperimentValue{os}
+с Python \ExperimentValue{python}. Использованы версии библиотек
+\ExperimentValue{libraries}. Для вычислений установлен один поток.
+Начальное состояние генератора равно \ExperimentValue{seed}.
+
+Численности классов приведены в таблице~\ref{tab:experiment-split}.
+Одна найденная мошенническая операция меняет полноту на
+\ExperimentNumber[2]{\ExperimentValue{recall_step}} процентного пункта.
+
+\ExperimentTable{split}{Распределение классов после разбиения}
+{tab:experiment-split}{lrrrr}{Выборка & Класс 0 & Класс 1 & Всего & Класс 1, \%}
+
+В таблице~\ref{tab:experiment-quality} приведены показатели на общем тесте.
+Порог каждого метода зафиксирован по валидационной выборке.
+Пороги в таблице округлены, исходные значения сохранены в \texttt{results.json}.
+
+\ExperimentTable{quality}{Результаты классификации на тестовой выборке}
+{tab:experiment-quality}{lrrrrrr}{Метод & Порог & Precision & Recall & $F_1$ & PR-AUC & AP}
+
+На рисунке~\ref{fig:experiment-pr} показаны PR-кривые. Горизонтальная линия
+соответствует фактической доле положительного класса на тесте.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.94\linewidth]{generated/pr-curve.pdf}
+  \caption{Кривые точность--полнота на тестовой выборке}
+  \label{fig:experiment-pr}
+\end{figure}
+
+Дополнительные показатели приведены в таблице~\ref{tab:experiment-extra}.
+FPR и MCC рассчитаны при том же пороге, ROC-AUC --- по оценкам модели.
+
+\ExperimentTable{extra}{Дополнительные показатели на тестовой выборке}
+{tab:experiment-extra}{lrrr}{Метод & FPR, \% & MCC & ROC-AUC}
+
+В таблице~\ref{tab:experiment-errors} приведены все элементы матриц ошибок.
+Базовый вариант К0 обнаружил \ExperimentValue{baseline_tp} из
+\ExperimentValue{test_positive} мошеннических операций при
+\ExperimentValue{baseline_fp} ложных срабатываниях. Наибольшая полнота
+получена у \ExperimentValue{best_recall_code}. Ему соответствуют
+\ExperimentValue{best_recall_tp} обнаруженных операций и
+\ExperimentValue{best_recall_fp} ложных срабатываний. Максимальное значение
+$F_1$ составило \ExperimentNumber{\ExperimentValue{best_f1_f1}} у
+\ExperimentValue{best_f1_code}. Наибольшую точность показал
+\ExperimentValue{best_precision_code}
+(\ExperimentNumber{\ExperimentValue{best_precision_precision}} при
+\ExperimentValue{best_precision_fp} ложных срабатываниях).
+
+\ExperimentTable{errors}{Элементы матриц ошибок на тестовой выборке}
+{tab:experiment-errors}{lrrrr}{Метод & TP & FP & FN & TN}
+
+Максимальная PR-AUC получена у \ExperimentValue{best_pr_auc_code}
+(\ExperimentNumber{\ExperimentValue{best_pr_auc_pr_auc}}),
+максимальная AP --- у \ExperimentValue{best_ap_code}
+(\ExperimentNumber{\ExperimentValue{best_ap_ap}}).
+Эти показатели обобщают ранжирование по разным правилам.
+Для SMOTE значение $F_1$ составило \ExperimentNumber{\ExperimentValue{smote_f1}}
+при AP \ExperimentNumber{\ExperimentValue{smote_ap}}.
+Для базовой модели эти значения составили \ExperimentNumber{\ExperimentValue{baseline_f1}}
+и \ExperimentNumber{\ExperimentValue{baseline_ap}} соответственно.
+Это позволяет оценивать выбранную рабочую точку и всю кривую отдельно.
+
+При той же целевой пропорции ADASYN дал точность \ExperimentNumber{\ExperimentValue{adasyn_precision}},
+полноту \ExperimentNumber{\ExperimentValue{adasyn_recall}} и
+$F_1=\ExperimentNumber{\ExperimentValue{adasyn_f1}}$.
+Для SMOTE соответствующие значения составили \ExperimentNumber{\ExperimentValue{smote_precision}},
+\ExperimentNumber{\ExperimentValue{smote_recall}} и \ExperimentNumber{\ExperimentValue{smote_f1}}.
+Число ложных срабатываний составило \ExperimentValue{adasyn_fp} у ADASYN
+и \ExperimentValue{smote_fp} у SMOTE.
+
+При одинаковом целевом соотношении классов $F_1$ для ROS, CTGAN и TVAE
+составил соответственно \ExperimentNumber{\ExperimentValue{ros_f1}},
+\ExperimentNumber{\ExperimentValue{ctgan_f1}} и \ExperimentNumber{\ExperimentValue{tvae_f1}}.
+Их медианы времени подготовки составили \ExperimentNumber[4]{\ExperimentValue{ros_preparation}},
+\ExperimentNumber[4]{\ExperimentValue{ctgan_preparation}} и
+\ExperimentNumber[4]{\ExperimentValue{tvae_preparation}}~с.
+
+В таблице~\ref{tab:experiment-time} показаны медианы времени подготовки и обучения.
+Суммарное время вычислено в каждом повторе, затем взята его медиана.
+Наименьшая медиана суммарного времени получена у \ExperimentValue{fastest}
+и составила \ExperimentNumber[4]{\ExperimentValue{fastest_time}}~с.
+
+\ExperimentTable{timing}{Время подготовки и обучения, с}
+{tab:experiment-time}{lrrr}{Метод & Подготовка & Обучение & Сумма}
+
+Численности после подготовки даны в таблице~\ref{tab:experiment-training}.
+Для К4 показана подвыборка одного дерева. Её формирование входит во время обучения.
+При одинаковой целевой пропорции RUS передал классификатору
+\ExperimentValue{rus_size} объектов, а SMOTE --- \ExperimentValue{smote_size}.
+
+\ExperimentTable{training}{Размеры выборок, передаваемых на обучение}
+{tab:experiment-training}{lrr}{Метод & Класс 0 & Класс 1}
+
+На рисунке~\ref{fig:experiment-time} ось времени логарифмическая.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.78\linewidth]{generated/timing.pdf}
+  \caption{Медианы суммарного времени подготовки и обучения}
+  \label{fig:experiment-time}
+\end{figure}
+
+В таблице~\ref{tab:experiment-gap} сравнивается AP на исходной обучающей и
+валидационной выборках. Наибольшая разность получена у \ExperimentValue{widest_gap_code}
+и составила \ExperimentNumber{\ExperimentValue{widest_gap_ap_gap}}.
+На разность влияют как обобщающая способность, так и состав выборок.
+Для проверки чувствительности к случайной инициализации приведены также
+значения $F_1$ при двух дополнительных начальных состояниях. Разбиение
+сохранялось, порог заново выбирался на валидации.
+
+\ExperimentTable{stability}{Разрыв AP и чувствительность к инициализации}
+{tab:experiment-gap}{lrrrrr}{Метод & $\mathrm{AP}_{\text{обуч}}$
+  & $\mathrm{AP}_{\text{вал}}$ & Разность & $F_1$ (43) & $F_1$ (44)}
+
+\newcommand{\ExperimentConclusion}{%
+  На выбранном разбиении наибольшее значение $F_1$ показал \ExperimentValue{best_f1_code}
+  (\ExperimentNumber{\ExperimentValue{best_f1_f1}}), наибольшее AP ---
+  \ExperimentValue{best_ap_code} (\ExperimentNumber{\ExperimentValue{best_ap_ap}}).
+  Меньше всего времени на подготовку и обучение потребовал \ExperimentValue{fastest}
+  (медиана \ExperimentNumber[4]{\ExperimentValue{fastest_time}}~с).}
+
+\newcommand{\ExperimentDatasetHash}{%
+  \texttt{\ExperimentValue{dataset_hash_first}}\allowbreak\texttt{\ExperimentValue{dataset_hash_last}}}
