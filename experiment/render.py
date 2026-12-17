@@ -38,10 +38,15 @@ def table(title, label, columns, headings, rows):
 
 def pr_figure(results, prevalence):
     styles = [
-        "blue!75!black,solid", "red!80!black,densely dashed",
-        "teal!80!black,dashdotted", "violet,dotted", "orange!75!black,solid",
-        "brown,densely dotted",
-        "cyan!60!black,dashed", "magenta!75!black,solid", "black,dashdotted",
+        "blue!75!black,solid,mark=*",
+        "red!80!black,densely dashed,mark=square*",
+        "teal!80!black,dashdotted,mark=triangle*",
+        "violet,dotted,mark=diamond*",
+        "orange!75!black,solid,mark=o",
+        "brown,densely dotted,mark=square",
+        "cyan!60!black,dashed,mark=triangle",
+        "magenta!75!black,solid,mark=x",
+        "black,dashdotted,mark=+",
     ]
     lines = [
         r"\begin{figure}[H]",
@@ -55,7 +60,7 @@ def pr_figure(results, prevalence):
         r"      tick label style={font=\small}]",
     ]
     for row, style in zip(results, styles):
-        lines.append(rf"      \addplot[{style},thick,no marks] coordinates {{")
+        lines.append(rf"      \addplot[{style},thick,mark size=1.5pt,mark options={{solid}}] coordinates {{")
         lines.extend(f"        ({x:.10g},{y:.10g})" for x, y in row["pr_curve"])
         lines.extend(["      };", rf"      \addlegendentry{{{row['code']}}}"])
     lines.extend([
