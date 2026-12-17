@@ -21,17 +21,18 @@
 {}
 % {Сидоров~С.~С.,Кузнецов~К.~К.} % ФИО консультанта (необязательный аргумент; если консультантов несколько, их необходимо разделить запятой)
 
-\includepdf[
-    pages=2,
-    % pagecommand={\thispagestyle{plain}},
-    % addtotoc={
-    %     1,
-    %     chapter,
-    %     1,
-    %     Техническое задание,
-    %     techspec
-    % }
-]{technical_specification.pdf}
+% \includepdf[
+%     pages=2,
+%     % pagecommand={\thispagestyle{plain}},
+%     % addtotoc={
+%     %     1,
+%     %     chapter,
+%     %     1,
+%     %     Техническое задание,
+%     %     techspec
+%     % }
+% ]{technical_specification.pdf}
+\addtocounter{page}{1} % Прибавит 3 к текущему номеру страницы
 
 \include{00-abstract}
 
